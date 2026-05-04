@@ -65,26 +65,36 @@ def find_fiber_segments(skeleton, min_length=40, target=50):
 
     def _collect(thresh):
         segs = []
+
         for region_id in range(1, n_labels + 1):
-            pts = np.argwhere(labeled == region_id)
+
+            pts = np.column_stack(np.where(labeled == region_id))
+
             if len(pts) < thresh:
                 continue
-            centroid = pts.mean(axis=0)
-            mid = pts[np.linalg.norm(pts - centroid, axis=1).argmin()]
-            mid_y, mid_x = int(mid[0]), int(mid[1])
-            pts_f = (pts - centroid).astype(float)
-            cov = np.cov(pts_f.T) if len(pts) > 1 else np.eye(2)
-            _, vecs = np.linalg.eigh(cov)
-            fiber_dy, fiber_dx = float(vecs[0, 1]), float(vecs[1, 1])
-            segs.append({'x': mid_x, 'y': mid_y,
-                         'fiber_dx': fiber_dx, 'fiber_dy': fiber_dy})
-        return segs
 
-    for thresh in [min_length, 25, 15, 10]:
-        segs = _collect(thresh)
-        if len(segs) >= target:
-            return segs
-    return segs
+            centroid = pts.mean(axis=0)
+
+            mid = pts[np.linalg.norm(pts - centroid, axis=1).argmin()]
+
+            mid_y, mid_x = int(mid[0]), int(mid[1])
+
+            pts_f = (pts - centroid).astype(float)
+
+            cov = np.cov(pts_f.T) if len(pts) > 1 else np.eye(2)
+
+            _, vecs = np.linalg.eigh(cov)
+
+            fiber_dy, fiber_dx = float(vecs[0, 1]), float(vecs[1, 1])
+
+            segs.append({
+                'x': mid_x,
+                'y': mid_y,
+                'fiber_dx': fiber_dx,
+                'fiber_dy': fiber_dy
+            })
+
+        return segs
 
 
 def compute_fwhm(img_smooth, y, x, fiber_dx, fiber_dy, half_range=30):
@@ -166,6 +176,18 @@ def upload():
         pil = PILImage.open(io.BytesIO(raw)).convert('RGB')
         bgr = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+    # Resize huge images to reduce RAM/CPU usage on Render
+    MAX_DIM = 1200
+
+    h, w = rgb.shape[:2]
+    scale = min(MAX_DIM / max(h, w), 1.0)
+
+    if scale < 1.0:
+        rgb = cv2.resize(
+            rgb,
+            (int(w * scale), int(h * scale)),
+            interpolation=cv2.INTER_AREA
+        )
 
     gray, nm_per_px, scalebar_px = detect_scale_and_crop(rgb)
     skeleton   = build_skeleton(gray)
