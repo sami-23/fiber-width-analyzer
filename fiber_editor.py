@@ -96,6 +96,8 @@ def find_fiber_segments(skeleton, min_length=40, target=50):
 
         return segs
 
+    return _collect(min_length)
+
 
 def compute_fwhm(img_smooth, y, x, fiber_dx, fiber_dy, half_range=30):
     """Returns (fwhm_px, perp_x, perp_y) perpendicular to the fiber."""
@@ -177,7 +179,7 @@ def upload():
         bgr = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     # Resize huge images to reduce RAM/CPU usage on Render
-    MAX_DIM = 1000
+    MAX_DIM = 1200
 
     h, w = rgb.shape[:2]
     scale = min(MAX_DIM / max(h, w), 1.0)
