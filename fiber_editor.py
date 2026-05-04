@@ -177,7 +177,7 @@ def upload():
         bgr = cv2.cvtColor(np.array(pil), cv2.COLOR_RGB2BGR)
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     # Resize huge images to reduce RAM/CPU usage on Render
-    MAX_DIM = 1200
+    MAX_DIM = 1000
 
     h, w = rgb.shape[:2]
     scale = min(MAX_DIM / max(h, w), 1.0)
